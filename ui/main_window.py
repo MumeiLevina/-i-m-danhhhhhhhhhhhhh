@@ -1,8 +1,14 @@
-from PyQt5.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
-                             QLabel, QPushButton, QStackedWidget, QFrame, QScrollArea)
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QFont, QIcon
+from PySide6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
+                             QLabel, QPushButton, QStackedWidget, QFrame)
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
 from ui.attendance_page import AttendancePage
+from ui.dashboard_page import DashboardPage
+from ui.users_page import UsersPage
+from ui.courses_page import CoursesPage
+from ui.sessions_page import SessionsPage
+from ui.grades_page import GradesPage
+from ui.reports_page import ReportsPage
 
 class MainWindow(QMainWindow):
     def __init__(self, username, role='Super Admin'):
@@ -10,6 +16,7 @@ class MainWindow(QMainWindow):
         self.username = username
         self.role = role
         self.current_page = 'attendance'
+        self.menu_buttons = {}  # Store menu button references
         self.init_ui()
         
     def init_ui(self):
@@ -39,8 +46,21 @@ class MainWindow(QMainWindow):
         """)
         
         # Add pages
+        self.dashboard_page = DashboardPage(self.username, self.role)
+        self.users_page = UsersPage(self.username, self.role)
         self.attendance_page = AttendancePage(self.username, self.role)
+        self.courses_page = CoursesPage(self.username, self.role)
+        self.sessions_page = SessionsPage(self.username, self.role)
+        self.grades_page = GradesPage(self.username, self.role)
+        self.reports_page = ReportsPage(self.username, self.role)
+        
+        self.content_area.addWidget(self.dashboard_page)
+        self.content_area.addWidget(self.users_page)
         self.content_area.addWidget(self.attendance_page)
+        self.content_area.addWidget(self.courses_page)
+        self.content_area.addWidget(self.sessions_page)
+        self.content_area.addWidget(self.grades_page)
+        self.content_area.addWidget(self.reports_page)
         
         # Add to main layout
         main_layout.addWidget(sidebar)
@@ -87,12 +107,12 @@ class MainWindow(QMainWindow):
         menu_layout.setSpacing(0)
         
         # Dashboard button
-        dashboard_btn = self.create_menu_button('☰  Tổng quan', 'dashboard')
-        menu_layout.addWidget(dashboard_btn)
+        self.menu_buttons['dashboard'] = self.create_menu_button('☰  Tổng quan', 'dashboard')
+        menu_layout.addWidget(self.menu_buttons['dashboard'])
         
         # User Management button
-        user_btn = self.create_menu_button('👥  Quản lý người dùng', 'users')
-        menu_layout.addWidget(user_btn)
+        self.menu_buttons['users'] = self.create_menu_button('👥  Quản lý người dùng', 'users')
+        menu_layout.addWidget(self.menu_buttons['users'])
         
         # Academic section label
         academic_label = QLabel('  HỌC VỤ')
@@ -101,27 +121,27 @@ class MainWindow(QMainWindow):
         menu_layout.addWidget(academic_label)
         
         # Attendance button (active)
-        attendance_btn = self.create_menu_button('▶  Điểm danh', 'attendance', active=True)
-        menu_layout.addWidget(attendance_btn)
+        self.menu_buttons['attendance'] = self.create_menu_button('▶  Điểm danh', 'attendance', active=True)
+        menu_layout.addWidget(self.menu_buttons['attendance'])
         
         # Other menu items
-        learning_btn = self.create_menu_button('▶  Lớp học phần', 'learning')
-        menu_layout.addWidget(learning_btn)
+        self.menu_buttons['learning'] = self.create_menu_button('▶  Lớp học phần', 'learning')
+        menu_layout.addWidget(self.menu_buttons['learning'])
         
-        session_btn = self.create_menu_button('▶  Buổi học', 'session')
-        menu_layout.addWidget(session_btn)
+        self.menu_buttons['session'] = self.create_menu_button('▶  Buổi học', 'session')
+        menu_layout.addWidget(self.menu_buttons['session'])
         
-        grade_btn = self.create_menu_button('▶  Điểm số', 'grade')
-        menu_layout.addWidget(grade_btn)
+        self.menu_buttons['grade'] = self.create_menu_button('▶  Điểm số', 'grade')
+        menu_layout.addWidget(self.menu_buttons['grade'])
         
-        certificate_btn = self.create_menu_button('▶  Báo cáo', 'certificate')
-        menu_layout.addWidget(certificate_btn)
+        self.menu_buttons['certificate'] = self.create_menu_button('▶  Báo cáo', 'certificate')
+        menu_layout.addWidget(self.menu_buttons['certificate'])
         
         menu_layout.addStretch()
         
         # Settings button at bottom
-        settings_btn = self.create_menu_button('⚙  Cài đặt', 'settings')
-        menu_layout.addWidget(settings_btn)
+        self.menu_buttons['settings'] = self.create_menu_button('⚙  Cài đặt', 'settings')
+        menu_layout.addWidget(self.menu_buttons['settings'])
         
         menu_frame.setLayout(menu_layout)
         
@@ -190,6 +210,52 @@ class MainWindow(QMainWindow):
         return btn
         
     def switch_page(self, page_id):
-        if page_id == 'attendance':
+        # Update active menu button styling
+        self.update_menu_buttons(page_id)
+        
+        # Switch to the selected page
+        if page_id == 'dashboard':
+            self.content_area.setCurrentWidget(self.dashboard_page)
+        elif page_id == 'users':
+            self.content_area.setCurrentWidget(self.users_page)
+        elif page_id == 'attendance':
             self.content_area.setCurrentWidget(self.attendance_page)
-        # Add other pages here
+        elif page_id == 'learning':
+            self.content_area.setCurrentWidget(self.courses_page)
+        elif page_id == 'session':
+            self.content_area.setCurrentWidget(self.sessions_page)
+        elif page_id == 'grade':
+            self.content_area.setCurrentWidget(self.grades_page)
+        elif page_id == 'certificate':
+            self.content_area.setCurrentWidget(self.reports_page)
+        # Add other pages as needed
+    
+    def update_menu_buttons(self, active_page):
+        """Update the styling of menu buttons to highlight the active page"""
+        # Store reference to buttons during creation
+        for page_id, button in self.menu_buttons.items():
+            if page_id == active_page:
+                button.setStyleSheet("""
+                    QPushButton {
+                        text-align: left;
+                        padding: 15px 20px;
+                        border: none;
+                        background-color: #4a6278;
+                        color: white;
+                        border-left: 4px solid #5dade2;
+                    }
+                """)
+            else:
+                button.setStyleSheet("""
+                    QPushButton {
+                        text-align: left;
+                        padding: 15px 20px;
+                        border: none;
+                        background-color: transparent;
+                        color: #bdc3c7;
+                    }
+                    QPushButton:hover {
+                        background-color: #34495e;
+                        color: white;
+                    }
+                """)

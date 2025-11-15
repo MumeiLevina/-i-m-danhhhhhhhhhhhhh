@@ -1,9 +1,10 @@
-from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
+from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
                              QPushButton, QFrame, QComboBox, QCalendarWidget,
-                             QLineEdit, QDateEdit, QScrollArea, QGridLayout, QMessageBox)
-from PyQt5.QtCore import Qt, QDate
-from PyQt5.QtGui import QFont
-from datetime import datetime
+                             QDateEdit, QMessageBox)
+from PySide6.QtCore import Qt, QDate
+from PySide6.QtGui import QFont
+from ui.attendance_dialog import AttendanceCodeDialog, AttendanceVerification
+from ui.teacher_dialogs import CreateAttendanceCodeDialog, AttendanceReportDialog
 
 class AttendancePage(QWidget):
     def __init__(self, username='User', role='Admin'):
@@ -97,7 +98,7 @@ class AttendancePage(QWidget):
         tabs_layout = QHBoxLayout()
         tabs_layout.setSpacing(0)
         
-        record_tab = QPushButton('<b>Ghi nhận điểm danh</b>')
+        record_tab = QPushButton('Ghi nhận điểm danh')
         record_tab.setFont(QFont('Times New Roman', 10))
         record_tab.setStyleSheet("""
             QPushButton {
@@ -198,7 +199,7 @@ class AttendancePage(QWidget):
         header_layout.addLayout(nav_layout)
         header_layout.addStretch()
         
-        title_label = QLabel('<b>Lịch Điểm danh</b>')
+        title_label = QLabel('Lịch Điểm danh')
         title_label.setFont(QFont('Times New Roman', 14))
         title_label.setStyleSheet('color: #2c3e50;')
         
@@ -223,6 +224,10 @@ class AttendancePage(QWidget):
         """)
         calendar.setMinimumHeight(300)
         
+        # Connect calendar click for teachers
+        if self.role in ['Teacher', 'Giảng viên', 'Admin', 'Super Admin']:
+            calendar.clicked.connect(self.handle_calendar_click)
+        
         layout.addWidget(title_label)
         layout.addWidget(subtitle_label)
         layout.addLayout(header_layout)
@@ -244,7 +249,7 @@ class AttendancePage(QWidget):
         layout.setContentsMargins(20, 20, 20, 20)
         layout.setSpacing(15)
         
-        title_label = QLabel('<b>Điểm danh nhanh</b>')
+        title_label = QLabel('Điểm danh nhanh')
         title_label.setFont(QFont('Times New Roman', 14))
         title_label.setStyleSheet('color: #2c3e50;')
         
@@ -253,7 +258,7 @@ class AttendancePage(QWidget):
         subtitle_label.setStyleSheet('color: #7f8c8d; margin-bottom: 10px;')
         
         # Course field
-        course_label = QLabel('<b>Khóa học</b>')
+        course_label = QLabel('Khóa học')
         course_label.setFont(QFont('Times New Roman', 10))
         course_label.setStyleSheet('color: #2c3e50;')
         
@@ -270,7 +275,7 @@ class AttendancePage(QWidget):
         """)
         
         # Session field
-        session_label = QLabel('<b>Học kỳ</b>')
+        session_label = QLabel('Học kỳ')
         session_label.setFont(QFont('Times New Roman', 10))
         session_label.setStyleSheet('color: #2c3e50;')
         
@@ -288,7 +293,7 @@ class AttendancePage(QWidget):
         """)
         
         # Date field
-        date_label = QLabel('<b>Ngày</b>')
+        date_label = QLabel('Ngày')
         date_label.setFont(QFont('Times New Roman', 10))
         date_label.setStyleSheet('color: #2c3e50;')
         
@@ -309,7 +314,7 @@ class AttendancePage(QWidget):
         # Buttons
         buttons_layout = QHBoxLayout()
         
-        record_btn = QPushButton('<b>Ghi nhận điểm danh</b>')
+        record_btn = QPushButton('Ghi nhận điểm danh')
         record_btn.setFont(QFont('Times New Roman', 10))
         record_btn.setCursor(Qt.PointingHandCursor)
         record_btn.setStyleSheet("""
@@ -324,6 +329,7 @@ class AttendancePage(QWidget):
                 background-color: #3498db;
             }
         """)
+        record_btn.clicked.connect(self.handle_attendance_record)
         
         report_btn = QPushButton('Tạo báo cáo')
         report_btn.setFont(QFont('Times New Roman', 10))
@@ -358,6 +364,95 @@ class AttendancePage(QWidget):
         
         frame.setLayout(layout)
         return frame
+    
+    def handle_attendance_record(self):
+        """Handle attendance recording with code verification"""
+        # Check if user is a student (only students need to enter code)
+        if self.role == 'Student' or self.role == 'Sinh viên':
+            # Show dialog to enter attendance code
+            dialog = AttendanceCodeDialog(self)
+            if dialog.exec():
+                code = dialog.get_code()
+                if code:
+                    # Verify the code
+                    success, message, details = AttendanceVerification.verify_code(code)
+                    
+                    if success:
+                        # Show success message with course details
+                        success_msg = QMessageBox(self)
+                        success_msg.setIcon(QMessageBox.Information)
+                        success_msg.setWindowTitle('Điểm danh thành công')
+                        success_msg.setText('<b>Điểm danh thành công!</b>')
+                        success_msg.setInformativeText(
+                            f"Môn học: {details['course']}\n"
+                            f"Học kỳ: {details['session']}\n"
+                            f"Ngày: {details['date']}\n"
+                            f"Giảng viên: {details['teacher']}"
+                        )
+                        success_msg.setStyleSheet("""
+                            QMessageBox {
+                                background-color: white;
+                            }
+                            QLabel {
+                                color: #2c3e50;
+                                font-size: 12px;
+                            }
+                        """)
+                        success_msg.exec()
+                    else:
+                        # Show error message
+                        error_msg = QMessageBox(self)
+                        error_msg.setIcon(QMessageBox.Warning)
+                        error_msg.setWindowTitle('Điểm danh thất bại')
+                        error_msg.setText('<b>Điểm danh thất bại!</b>')
+                        error_msg.setInformativeText(message)
+                        error_msg.setStyleSheet("""
+                            QMessageBox {
+                                background-color: white;
+                            }
+                            QLabel {
+                                color: #2c3e50;
+                                font-size: 12px;
+                            }
+                        """)
+                        error_msg.exec()
+        else:
+            # For teachers/admins, show the attendance management interface
+            info_msg = QMessageBox(self)
+            info_msg.setIcon(QMessageBox.Information)
+            info_msg.setWindowTitle('Thông báo')
+            info_msg.setText('Chức năng dành cho giảng viên đang được phát triển')
+            info_msg.setInformativeText('Giảng viên có thể tạo mã điểm danh và quản lý danh sách điểm danh.')
+            info_msg.exec()
+    
+    def handle_calendar_click(self, date):
+        """Handle calendar date click for teachers"""
+        if self.role not in ['Teacher', 'Giảng viên', 'Admin', 'Super Admin']:
+            return
+        
+        # Format date
+        date_str = date.toString('dd/MM/yyyy')
+        
+        # Show dialog with options
+        msg = QMessageBox(self)
+        msg.setIcon(QMessageBox.Question)
+        msg.setWindowTitle(f'Ngày {date_str}')
+        msg.setText(f'<b>Chọn hành động cho ngày {date_str}</b>')
+        
+        create_code_btn = msg.addButton('🔑 Tạo mã điểm danh', QMessageBox.ActionRole)
+        view_report_btn = msg.addButton('📊 Xem báo cáo', QMessageBox.ActionRole)
+        cancel_btn = msg.addButton('Hủy', QMessageBox.RejectRole)
+        
+        msg.exec()
+        
+        if msg.clickedButton() == create_code_btn:
+            # Show create code dialog
+            dialog = CreateAttendanceCodeDialog(self.username, date_str, self)
+            dialog.exec()
+        elif msg.clickedButton() == view_report_btn:
+            # Show attendance report
+            dialog = AttendanceReportDialog(self.username, self)
+            dialog.exec()
     
     def handle_logout(self):
         reply = QMessageBox.question(self, 'Đăng xuất', 

@@ -1,5 +1,5 @@
 import sys
-from PyQt5.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication
 from ui.login_window import LoginWindow
 
 def main():
@@ -12,7 +12,7 @@ def main():
     login = LoginWindow()
     login.show()
     
-    sys.exit(app.exec_())
+    sys.exit(app.exec())
 
 if __name__ == '__main__':
     main()
